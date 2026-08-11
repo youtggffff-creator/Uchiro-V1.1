@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Uchiro Store</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body {
+    background-color: var(--tg-theme-bg-color, #0f0f0f);
+    color: var(--tg-theme-text-color, #ffffff);
+  }
+  ::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body class="min-h-screen font-sans">
+  <div class="max-w-3xl mx-auto px-4 pb-10">
+    <!-- Header -->
+    <header class="sticky top-0 z-10 backdrop-blur bg-black/40 pt-4 pb-3 mb-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Uchiro Store 🇰🇭</h1>
+          <p class="text-xs text-gray-400">
+            Chat with
+            <a id="bot-link" href="#" target="_blank" class="text-blue-400 underline">
+              @{{ bot_username }}
+            </a>
+          </p>
+        </div>
+        <div class="text-2xl">🛍️</div>
+      </div>
+    </header>
+
+    <!-- Categories -->
+    <div id="categories" class="flex gap-2 overflow-x-auto pb-2 mb-4 whitespace-nowrap">
+      <button data-category="all"
+        class="category-btn px-3 py-1.5 rounded-full text-sm font-medium bg-white text-black">
+        All
+      </button>
+    </div>
+
+    <!-- Loading state -->
+    <div id="loading" class="flex flex-col items-center justify-center py-20 text-gray-400">
+      <div class="w-8 h-8 border-2 border-gray-500 border-t-white rounded-full animate-spin mb-3"></div>
+      <p class="text-sm">Loading items...</p>
+    </div>
+
+    <!-- Error state -->
+    <div id="error" class="hidden flex-col items-center justify-center py-20 text-gray-400 text-center">
+      <div class="text-4xl mb-3">⚠️</div>
+      <p class="text-sm mb-3">Failed to load store items.</p>
+      <button id="retry-btn" class="px-4 py-2 rounded-lg bg-white text-black text-sm font-medium">
+        Retry
+      </button>
+    </div>
+
+    <!-- Empty state -->
+    <div id="empty" class="hidden flex-col items-center justify-center py-20 text-gray-400 text-center">
+      <div class="text-4xl mb-3">📦</div>
+      <p class="text-sm">No items available in this category.</p>
+    </div>
+
+    <!-- Product grid -->
+    <div id="grid" class="hidden grid grid-cols-2 gap-3"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const botUsername = "{{ bot_username }}";
+    document.getElementById("bot-link").href = "https://t.me/" + botUsername;
+
+    const state = {
+      items: [],
+      categories: [],
+      activeCategory: "all",
+    };
+
+    const loadingEl = document.getElementById("loading");
+    const errorEl = document.getElementById("error");
+    const emptyEl = document.getElementById("empty");
+    const gridEl = document.getElementById("grid");
+    const categoriesEl = document.getElementById("categories");
+    const retryBtn = document.getElementById("retry-btn");
+
+    function setState(view) {
+      loadingEl.classList.add("hidden");
+      errorEl.classList.remove("flex");
+      errorEl.classList.add("hidden");
+      emptyEl.classList.remove("flex");
+      emptyEl.classList.add("hidden");
+      gridEl.classList.add("hidden");
+
+      if (view === "loading") {
+        loadingEl.classList.remove("hidden");
+      } else if (view === "error") {
+        errorEl.classList.remove("hidden");
+        errorEl.classList.add("flex");
+      } else if (view === "empty") {
+        emptyEl.classList.remove("hidden");
+        emptyEl.classList.add("flex");
+      } else if (view === "grid") {
+        gridEl.classList.remove("hidden");
+      }
+    }
+
+    function renderCategories() {
+      categoriesEl.innerHTML = "";
+
+      const allBtn = document.createElement("button");
+      allBtn.dataset.category = "all";
+      allBtn.textContent = "All";
+      allBtn.className = categoryBtnClass("all");
+      allBtn.addEventListener("click", () => selectCategory("all"));
+      categoriesEl.appendChild(allBtn);
+
+      state.categories.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.dataset.category = cat;
+        btn.textContent = cat;
+        btn.className = categoryBtnClass(cat);
+        btn.addEventListener("click", () => selectCategory(cat));
+        categoriesEl.appendChild(btn);
+      });
+    }
+
+    function categoryBtnClass(cat) {
+      const base = "category-btn px-3 py-1.5 rounded-full text-sm font-medium ";
+      return base + (state.activeCategory === cat
+        ? "bg-white text-black"
+        : "bg-white/10 text-white");
+    }
+
+    function selectCategory(cat) {
+      state.activeCategory = cat;
+      renderCategories();
+      renderItems();
+    }
+
+    function renderItems() {
+      const filtered = state.activeCategory === "all"
+        ? state.items
+        : state.items.filter((it) => it.category === state.activeCategory);
+
+      if (filtered.length === 0) {
+        setState("empty");
+        return;
+      }
+
+      gridEl.innerHTML = "";
+      filtered.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "bg-white/5 rounded-xl overflow-hidden flex flex-col";
+
+        const imgWrap = document.createElement("div");
+        imgWrap.className = "aspect-square bg-white/10 flex items-center justify-center overflow-hidden";
+        if (item.photo_url) {
+          const img = document.createElement("img");
+          img.src = item.photo_url;
+          img.alt = item.name;
+          img.className = "w-full h-full object-cover";
+          imgWrap.appendChild(img);
+        } else {
+          imgWrap.innerHTML = '<span class="text-3xl">🛒</span>';
+        }
+
+        const info = document.createElement("div");
+        info.className = "p-2 flex flex-col gap-1";
+        info.innerHTML = `
+          <p class="text-xs text-gray-400 uppercase tracking-wide">${escapeHtml(item.category)}</p>
+          <p class="text-sm font-semibold leading-tight">${escapeHtml(item.name)}</p>
+          <p class="text-sm font-bold text-green-400">$${Number(item.price).toFixed(2)}</p>
+          <p class="text-xs text-gray-500">${item.quantity} left</p>
+        `;
+
+        card.appendChild(imgWrap);
+        card.appendChild(info);
+        gridEl.appendChild(card);
+      });
+
+      setState("grid");
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str == null ? "" : String(str);
+      return div.innerHTML;
+    }
+
+    async function loadItems() {
+      setState("loading");
+      try {
+        const res = await fetch("/api/items");
+        if (!res.ok) throw new Error("Bad response");
+        const data = await res.json();
+        state.items = data.items || [];
+        state.categories = data.categories || [];
+        renderCategories();
+        renderItems();
+      } catch (err) {
+        console.error("Failed to load items", err);
+        setState("error");
+      }
+    }
+
+    retryBtn.addEventListener("click", loadItems);
+
+    loadItems();
+  </script>
+</body>
+</html>

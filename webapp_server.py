@@ -10,6 +10,7 @@ different thread) when WEBAPP_PORT is set.
 """
 import os
 from flask import Flask, jsonify, render_template, send_from_directory
+from waitress import serve
 
 import database as db
 from config import STORE_BOT_USERNAME, CATEGORIES
@@ -56,7 +57,7 @@ def health():
 def run(port=None):
     port = port or int(os.getenv("WEBAPP_PORT", "8080"))
     db.init_db()
-    app.run(host="0.0.0.0", port=port)
+    serve(app, host="0.0.0.0", port=port)
 
 
 if __name__ == "__main__":
