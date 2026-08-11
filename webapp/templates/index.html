@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Uchiro Store</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-900 min-h-screen">
+  <header class="bg-white shadow-sm sticky top-0 z-10">
+    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
+      <h1 class="text-xl font-bold tracking-tight">🛍️ Uchiro Store</h1>
+      {% if bot_username %}
+      <a
+        href="https://t.me/{{ bot_username }}"
+        class="text-sm text-blue-600 hover:underline"
+      >
+        @{{ bot_username }}
+      </a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-6">
+    <section class="mb-6">
+      <p class="text-gray-600 text-sm">
+        Browse our latest products below. Tap an item to see more details.
+      </p>
+    </section>
+
+    <section id="categories" class="flex flex-wrap gap-2 mb-6"></section>
+
+    <section id="items" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+      <!-- Placeholder card while items load from /api/items -->
+      <div class="bg-white rounded-lg shadow p-4 animate-pulse">
+        <div class="h-24 bg-gray-200 rounded mb-3"></div>
+        <div class="h-3 bg-gray-200 rounded w-3/4 mb-2"></div>
+        <div class="h-3 bg-gray-200 rounded w-1/2"></div>
+      </div>
+      <div class="bg-white rounded-lg shadow p-4 animate-pulse">
+        <div class="h-24 bg-gray-200 rounded mb-3"></div>
+        <div class="h-3 bg-gray-200 rounded w-3/4 mb-2"></div>
+        <div class="h-3 bg-gray-200 rounded w-1/2"></div>
+      </div>
+      <div class="bg-white rounded-lg shadow p-4 animate-pulse">
+        <div class="h-24 bg-gray-200 rounded mb-3"></div>
+        <div class="h-3 bg-gray-200 rounded w-3/4 mb-2"></div>
+        <div class="h-3 bg-gray-200 rounded w-1/2"></div>
+      </div>
+    </section>
+
+    <p id="empty-state" class="hidden text-center text-gray-500 mt-10">
+      No items available right now. Check back soon!
+    </p>
+  </main>
+
+  <footer class="text-center text-xs text-gray-400 py-6">
+    Powered by Uchiro Store{% if bot_username %} &middot; @{{ bot_username }}{% endif %}
+  </footer>
+
+  <script>
+    // Expand the Telegram Mini App to full height if opened inside Telegram.
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    const itemsContainer = document.getElementById("items");
+    const categoriesContainer = document.getElementById("categories");
+    const emptyState = document.getElementById("empty-state");
+
+    function renderCategories(categories) {
+      if (!categories || !categories.length) return;
+      categoriesContainer.innerHTML = categories
+        .map(
+          (cat) =>
+            `<span class="px-3 py-1 bg-white border border-gray-200 rounded-full text-xs font-medium">${cat}</span>`
+        )
+        .join("");
+    }
+
+    function renderItems(items) {
+      if (!items || !items.length) {
+        itemsContainer.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      itemsContainer.innerHTML = items
+        .map((item) => {
+          const photo = item.photo_url
+            ? `<img src="${item.photo_url}" alt="${item.name}" class="h-24 w-full object-cover rounded mb-3" />`
+            : `<div class="h-24 w-full bg-gray-100 rounded mb-3 flex items-center justify-center text-gray-300 text-2xl">?</div>`;
+
+          return `
+            <div class="bg-white rounded-lg shadow p-4">
+              ${photo}
+              <h3 class="text-sm font-semibold truncate">${item.name}</h3>
+              <p class="text-xs text-gray-500 mb-1">${item.category || ""}</p>
+              <p class="text-sm font-bold text-blue-600">$${Number(item.price).toFixed(2)}</p>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function loadItems() {
+      try {
+        const res = await fetch("/api/items");
+        if (!res.ok) throw new Error("Failed to load items");
+        const data = await res.json();
+        renderCategories(data.categories);
+        renderItems(data.items);
+      } catch (err) {
+        console.error(err);
+        itemsContainer.innerHTML = "";
+        emptyState.textContent = "Failed to load items. Please try again later.";
+        emptyState.classList.remove("hidden");
+      }
+    }
+
+    loadItems();
+  </script>
+</body>
+</html>
