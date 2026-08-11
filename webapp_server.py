@@ -56,7 +56,9 @@ def health():
 def run(port=None):
     port = port or int(os.getenv("WEBAPP_PORT", "8080"))
     db.init_db()
-    app.run(host="0.0.0.0", port=port)
+
+    from waitress import serve
+    serve(app, host="0.0.0.0", port=port)
 
 
 if __name__ == "__main__":
