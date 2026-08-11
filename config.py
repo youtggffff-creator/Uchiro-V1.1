@@ -15,7 +15,7 @@ DB_PATH = os.getenv("DB_PATH", "store.db")
 ADMIN_CONTACT_USERNAME = "noreakyout"  # @noreakyout
 STORE_CHANNEL_USERNAME = "uchirostore"  # t.me/uchirostore
 STORE_BOT_USERNAME = os.getenv("STORE_BOT_USERNAME", "UchiroStore_BOT")  # e.g. "UchiroStoreBot" (no @), for direct bot deep-link
-WEBAPP_URL = os.getenv("WEBAPP_URL", "")  # public https URL of the Mini App (webapp_server.py), e.g. https://yourapp.up.railway.app
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://uchiro-v1-production-003f.up.railway.app")  # public https URL of the Mini App (webapp_server.py), e.g. https://yourapp.up.railway.app
 
 CREATOR_NAME = "Rock Xebec1803"
 CREATOR_TELEGRAM = "rockxebec1803"
